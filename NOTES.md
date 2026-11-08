@@ -218,3 +218,14 @@ Elm handles Ctrl/Cmd+Enter with `Browser.Events.onKeyDown`, wherever the focus
 is. `editor.js` only stops CodeMirror's default `Mod-Enter` from inserting a
 blank line. Its binding returns true, which claims the key without stopping the
 event from reaching Elm's listener on `document`.
+
+## Example picker (step 17)
+
+The programs live in `src/examples.js` and reach Elm as flags. That file is the
+one to edit; `Examples.md` was only used for the initial content. Names must be
+unique, because the picker looks examples up by name.
+
+The placeholder `<option>` uses `attribute "value" ""`, not `value ""`. Elm sets
+properties before adding children, so the property has no effect on an option
+that has no text yet. The option's value would then be its label, and the
+dropdown would go blank after each choice.

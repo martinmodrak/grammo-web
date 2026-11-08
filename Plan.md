@@ -76,7 +76,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 - [ ] **16. Stan syntax highlighting.** Check whether a maintained CodeMirror 6
   Stan mode exists (and ask before adding it); otherwise write a small
   `StreamLanguage` mode.
-- [ ] **17. Example picker.** Use a dropdown of example programs (the source
+- [x] **17. Example picker.** Use a dropdown of example programs (the source
   for these is in `Examples.md`).
 - [ ] **18. Shareable URL.** Put the source, compressed with `lz-string`, in the
   URL hash and restore it on load.

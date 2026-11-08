@@ -3,9 +3,9 @@ port module Main exposing (main)
 import Browser
 import Browser.Events
 import Compiler exposing (CompileResult(..))
-import Html exposing (Html, button, div, h2, pre, text)
-import Html.Attributes exposing (class, id, property)
-import Html.Events exposing (on, onClick)
+import Html exposing (Html, button, div, h2, option, pre, select, text)
+import Html.Attributes exposing (attribute, class, id, property, value)
+import Html.Events exposing (on, onClick, onInput)
 import Json.Decode as Decode
 import Json.Encode as Encode
 
@@ -16,7 +16,7 @@ port compile : String -> Cmd msg
 port compiled : (Encode.Value -> msg) -> Sub msg
 
 
-main : Program () Model Msg
+main : Program (List Example) Model Msg
 main =
     Browser.element
         { init = init
@@ -26,20 +26,28 @@ main =
         }
 
 
+type alias Example =
+    { name : String
+    , source : String
+    }
+
+
 type alias Model =
-    { source : String
+    { examples : List Example
+    , source : String
     , result : Maybe CompileResult
     }
 
 
-init : () -> ( Model, Cmd Msg )
-init _ =
-    ( { source = "", result = Nothing }, Cmd.none )
+init : List Example -> ( Model, Cmd Msg )
+init examples =
+    ( { examples = examples, source = "", result = Nothing }, Cmd.none )
 
 
 type Msg
     = SourceChanged String
     | CompileRequested
+    | ExampleChosen String
     | GotResult Encode.Value
 
 
@@ -52,8 +60,16 @@ update msg model =
         CompileRequested ->
             ( model, compile model.source )
 
-        GotResult value ->
-            ( { model | result = Just (Compiler.fromValue value) }, Cmd.none )
+        ExampleChosen name ->
+            case List.filter (\example -> example.name == name) model.examples of
+                example :: _ ->
+                    ( { model | source = example.source }, Cmd.none )
+
+                [] ->
+                    ( model, Cmd.none )
+
+        GotResult payload ->
+            ( { model | result = Just (Compiler.fromValue payload) }, Cmd.none )
 
 
 subscriptions : Model -> Sub Msg
@@ -82,7 +98,10 @@ view model =
         [ div [ class "pane" ]
             [ h2 [] [ text "Grammo" ]
             , codeEditor model.source
-            , button [ onClick CompileRequested ] [ text "Compile" ]
+            , div [ class "toolbar" ]
+                [ button [ onClick CompileRequested ] [ text "Compile" ]
+                , examplePicker model.examples
+                ]
             ]
         , div [ class "pane" ]
             [ h2 [] [ text "Stan code" ]
@@ -91,6 +110,17 @@ view model =
             , pre [ id "errors" ] [ text (String.join "\n\n" diagnostics) ]
             ]
         ]
+
+
+{-| Works as a menu: `value ""` returns it to the placeholder after each choice,
+so the same example can be chosen again.
+-}
+examplePicker : List Example -> Html Msg
+examplePicker examples =
+    select [ attribute "aria-label" "Load an example", value "", onInput ExampleChosen ]
+        (option [ attribute "value" "" ] [ text "Load an example…" ]
+            :: List.map (\example -> option [ value example.name ] [ text example.name ]) examples
+        )
 
 
 codeEditor : String -> Html Msg

@@ -5,8 +5,10 @@ import "./style.css";
 import "./editor.js";
 // vite-plugin-elm compiles Main.elm and turns it into an ES module exporting Elm.
 import { Elm } from "./Main.elm";
+import { examples } from "./examples.js";
 
-const app = Elm.Main.init({ node: document.getElementById("app") });
+// Flags are the values Elm's `init` receives when the program starts.
+const app = Elm.Main.init({ node: document.getElementById("app"), flags: examples });
 
 // Elm -> JS: `subscribe` runs this callback for each `compile` command.
 // JS -> Elm: `send` delivers the object to the `compiled` subscription.
