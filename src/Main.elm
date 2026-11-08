@@ -63,7 +63,7 @@ update msg model =
         ExampleChosen name ->
             case List.filter (\example -> example.name == name) model.examples of
                 example :: _ ->
-                    ( { model | source = example.source }, Cmd.none )
+                    ( { model | source = example.source }, compile example.source )
 
                 [] ->
                     ( model, Cmd.none )
