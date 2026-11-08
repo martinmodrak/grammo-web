@@ -64,7 +64,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 - [x] **12. Read-only output pane.** Reuse the element with a `readonly`
   property. Done when: compiled Stan shows in CodeMirror, and it's selectable
   and copyable.
-- [ ] **13. Keyboard shortcut.** Ctrl/Cmd+Enter compiles. Done when: it works
+- [x] **13. Keyboard shortcut.** Ctrl/Cmd+Enter compiles. Done when: it works
   in the editor and outside it.
 
 (step 14 intentionally skipped and remomved)

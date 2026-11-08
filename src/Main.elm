@@ -1,6 +1,7 @@
 port module Main exposing (main)
 
 import Browser
+import Browser.Events
 import Compiler exposing (CompileResult(..))
 import Html exposing (Html, button, div, h2, pre, text)
 import Html.Attributes exposing (class, id, property)
@@ -38,7 +39,7 @@ init _ =
 
 type Msg
     = SourceChanged String
-    | CompileClicked
+    | CompileRequested
     | GotResult Encode.Value
 
 
@@ -48,7 +49,7 @@ update msg model =
         SourceChanged source ->
             ( { model | source = source }, Cmd.none )
 
-        CompileClicked ->
+        CompileRequested ->
             ( model, compile model.source )
 
         GotResult value ->
@@ -57,7 +58,10 @@ update msg model =
 
 subscriptions : Model -> Sub Msg
 subscriptions _ =
-    compiled GotResult
+    Sub.batch
+        [ compiled GotResult
+        , Browser.Events.onKeyDown compileShortcut
+        ]
 
 
 view : Model -> Html Msg
@@ -78,7 +82,7 @@ view model =
         [ div [ class "pane" ]
             [ h2 [] [ text "Grammo" ]
             , codeEditor model.source
-            , button [ onClick CompileClicked ] [ text "Compile" ]
+            , button [ onClick CompileRequested ] [ text "Compile" ]
             ]
         , div [ class "pane" ]
             [ h2 [] [ text "Stan code" ]
@@ -106,3 +110,21 @@ outputEditor code =
         , property "value" (Encode.string code)
         ]
         []
+
+
+{-| Succeeds only for Ctrl+Enter or Cmd+Enter. A failed decoder sends no message.
+-}
+compileShortcut : Decode.Decoder Msg
+compileShortcut =
+    Decode.map3
+        (\key ctrl meta ->
+            if key == "Enter" && (ctrl || meta) then
+                Decode.succeed CompileRequested
+
+            else
+                Decode.fail "Not the compile shortcut"
+        )
+        (Decode.field "key" Decode.string)
+        (Decode.field "ctrlKey" Decode.bool)
+        (Decode.field "metaKey" Decode.bool)
+        |> Decode.andThen identity

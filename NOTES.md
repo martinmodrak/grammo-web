@@ -211,3 +211,10 @@ is what keeps the cursor still.
 The container has no fonts. Without any, Chromium measures text as zero width
 and typing misbehaves badly, in both a textarea and CodeMirror. A headless
 browser here needs a font and a `FONTCONFIG_FILE` pointing at it.
+
+## Compile shortcut (step 13)
+
+Elm handles Ctrl/Cmd+Enter with `Browser.Events.onKeyDown`, wherever the focus
+is. `editor.js` only stops CodeMirror's default `Mod-Enter` from inserting a
+blank line. Its binding returns true, which claims the key without stopping the
+event from reaching Elm's listener on `document`.

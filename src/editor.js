@@ -1,5 +1,16 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, Prec } from "@codemirror/state";
+import { keymap } from "@codemirror/view";
 import { EditorView, basicSetup } from "codemirror";
+
+// Ctrl/Cmd+Enter is the compile shortcut, handled in Elm. CodeMirror would
+// otherwise insert a blank line. Returning true claims the key without doing
+// anything, and the event still bubbles up to the listener Elm has on document.
+const ignoreCompileShortcut = Prec.highest(
+  keymap.of([
+    { key: "Ctrl-Enter", run: () => true },
+    { key: "Meta-Enter", run: () => true },
+  ]),
+);
 
 // <code-editor>: a CodeMirror editor that Elm can use like any other element.
 // Elm sets the `value` property to pass text in, and listens for the
@@ -19,6 +30,7 @@ class CodeEditor extends HTMLElement {
       doc: this.#initialValue,
       parent: this,
       extensions: [
+        ignoreCompileShortcut,
         basicSetup,
         EditorState.readOnly.of(this.readonly),
         EditorView.updateListener.of((update) => {
