@@ -115,8 +115,8 @@ the real `_build` alone.
 
 | Where | Program | Expected result |
 |---|---|---|
-| `Examples.md` | `data { df = {...} }` + `normal(y, sigma, mu = ~x1)` | Valid |
-| `Examples.md` | `aaa` | Invalid |
+| `src/examples.js` | `data { df = {...} }` + `normal(data = df, y, sigma, mu = ~x1)` | Valid |
+| `src/examples.js` | `aaa` | Invalid |
 | `grammo/lib/driver/CLI.ml:304` (`cli_parse`) | Same model plus `(1 + x1 \| group)` | Parses, then **throws** (grouping terms) |
 
 `test/parsing` and `test/test_codegen.ml` are empty. The files in
@@ -222,7 +222,7 @@ event from reaching Elm's listener on `document`.
 ## Example picker (step 17)
 
 The programs live in `src/examples.js` and reach Elm as flags. That file is the
-one to edit; `Examples.md` was only used for the initial content. Names must be
+one to edit (`Examples.md`, used for the initial content, has been removed). Names must be
 unique, because the picker looks examples up by name.
 
 The placeholder `<option>` uses `attribute "value" ""`, not `value ""`. Elm sets

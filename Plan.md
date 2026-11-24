@@ -77,7 +77,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
   Stan mode exists (and ask before adding it); otherwise write a small
   `StreamLanguage` mode.
 - [x] **17. Example picker.** Use a dropdown of example programs (the source
-  for these is in `Examples.md`).
+  for these is `src/examples.js`).
 - [ ] **18. Shareable URL.** Put the source, compressed with `lz-string`, in the
   URL hash and restore it on load.
 

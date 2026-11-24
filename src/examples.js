@@ -7,7 +7,7 @@ export const examples = [
     source: `data {
   df = {y = numeric, x1 = numeric, group = factor}
 }
-normal(y, sigma, mu = ~x1)
+normal(data = df, y, sigma, mu = ~x1)
 `,
   },
   {
