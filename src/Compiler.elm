@@ -18,34 +18,93 @@ type CompileResult
     | Failed (List Diagnostic)
 
 
-{-| Decodes `{ error : string | null, code : string | null }`.
+{-| The output of one compilation step. `Unknown` keeps the decoder working
+when the compiler adds a kind this frontend does not know yet.
+-}
+type StepOutput
+    = Text String
+    | Dot String
+    | Stan { code : String, errors : Maybe String }
+    | Unknown String
 
-When both are present, Grammo compiled but the generated Stan is invalid, so
-the code is kept and the error is shown as a warning.
+
+{-| Decodes
+
+    { error : string | null
+    , steps : [ { label : string, result : null | { kind : string, ... } } ]
+    }
+
+For now only the last step is shown: its text becomes the code, and the
+top-level `error` plus any errors attached to that step become diagnostics.
+When there is both code and a diagnostic, the code is kept and the diagnostics
+are shown as warnings.
 
 -}
 decoder : Decoder CompileResult
 decoder =
     Decode.map2 fromFields
         (Decode.field "error" (Decode.nullable Decode.string))
-        (Decode.field "code" (Decode.nullable Decode.string))
+        (Decode.field "steps" (Decode.list (Decode.field "result" (Decode.nullable stepOutputDecoder))))
         |> Decode.andThen identity
 
 
-fromFields : Maybe String -> Maybe String -> Decoder CompileResult
-fromFields error code =
-    case ( code, error ) of
-        ( Just stan, Nothing ) ->
-            Decode.succeed (Compiled { code = stan, warnings = [] })
+stepOutputDecoder : Decoder StepOutput
+stepOutputDecoder =
+    Decode.field "kind" Decode.string
+        |> Decode.andThen
+            (\kind ->
+                case kind of
+                    "text" ->
+                        Decode.map Text (Decode.field "text" Decode.string)
 
-        ( Just stan, Just warning ) ->
-            Decode.succeed (Compiled { code = stan, warnings = [ warning ] })
+                    "dot" ->
+                        Decode.map Dot (Decode.field "text" Decode.string)
 
-        ( Nothing, Just message ) ->
-            Decode.succeed (Failed [ message ])
+                    "stan" ->
+                        Decode.map2 (\code errors -> Stan { code = code, errors = errors })
+                            (Decode.field "code" Decode.string)
+                            (Decode.field "errors" (Decode.nullable Decode.string))
 
-        ( Nothing, Nothing ) ->
-            Decode.fail "Expected at least one of `error` and `code` to be set"
+                    other ->
+                        Decode.succeed (Unknown other)
+            )
+
+
+fromFields : Maybe String -> List (Maybe StepOutput) -> Decoder CompileResult
+fromFields error steps =
+    let
+        lastOutput =
+            List.reverse steps |> List.head |> Maybe.andThen identity
+
+        ( code, stepErrors ) =
+            case lastOutput of
+                Just (Text text) ->
+                    ( Just text, [] )
+
+                Just (Dot text) ->
+                    ( Just text, [] )
+
+                Just (Stan stan) ->
+                    ( Just stan.code, List.filterMap identity [ stan.errors ] )
+
+                Just (Unknown _) ->
+                    ( Nothing, [] )
+
+                Nothing ->
+                    ( Nothing, [] )
+
+        diagnostics =
+            List.filterMap identity [ error ] ++ stepErrors
+    in
+    case ( code, diagnostics ) of
+        ( Just text, _ ) ->
+            Decode.succeed (Compiled { code = text, warnings = diagnostics })
+
+        ( Nothing, [] ) ->
+            Decode.fail "Expected the last step to have a result, or an error"
+
+        ( Nothing, _ ) ->
+            Decode.succeed (Failed diagnostics)
 
 
 {-| Turns whatever arrived through the port into a result. A payload that does
