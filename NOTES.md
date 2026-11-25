@@ -166,22 +166,28 @@ elm 0.19.3-0, elm-format 0.8.8, elm-test 0.19.3-0.
 Updated for the `{ error, steps }` result introduced in `grammo` commit
 `838e3c6`. The JS shape is documented at the top of `bin/grammo_js.ml`.
 
-For now only the **last step** is shown. Its text becomes the code: `text` for
-the `text` and `dot` kinds, and `code` for `stan`. Diagnostics are the top-level
-`error`, followed by that step's `errors` if it is a `stan` step.
-
-| Last step has a result | Diagnostics | Result |
-|---|---|---|
-| yes | none | `Compiled` with no warnings |
-| yes | some | `Compiled` with the diagnostics as warnings |
-| no (`null`, unknown kind, or no steps) | some | `Failed diagnostics` |
-| no | none | Decode failure |
+`Compiler.decoder` keeps every step as `{ label, output }`, in pipeline order.
+`output` is `Nothing` for a step that was not reached. Diagnostics are the
+top-level `error`, followed by the `errors` of each `stan` step, prefixed with
+that step's label.
 
 An unknown `kind` decodes to `Unknown` instead of failing, so the compiler can
-add kinds without breaking the frontend.
+add kinds without breaking the frontend. `Compiler.fromValue` shows a decode
+failure as a single diagnostic with no steps. The tests use neutral sample
+strings, because the decoder only depends on the JSON shape.
 
-`Compiler.fromValue` shows decode failures to the user as `Failed`. The tests
-use neutral sample strings, because the decoder only depends on the JSON shape.
+## Output tabs
+
+The output pane has one tab per step, labelled with the step's `label`. Steps
+that were not reached are disabled. `dot` steps show their DOT source; drawing
+the graph would need a new dependency.
+
+- Clicking a tab stores its label in `chosenStep`, and that tab stays selected
+  across compiles while the result has a step with that label. Until then, or if
+  the label disappears, the last step with output is shown.
+- There is one output editor, and switching tabs only changes its `value`. The
+  note above it is always rendered and hidden when empty, so the editor keeps its
+  position among its siblings and Elm never recreates it.
 
 Keep `Main.elm` importing a local module: vite-plugin-elm 3.0.1 generates
 `accept([""])` without one, and Vite then returns 500 for `Main.elm`.

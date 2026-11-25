@@ -87,3 +87,42 @@ select {
     height: auto;
   }
 }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tabs button {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #999;
+  background: #f4f4f4;
+  font-size: 0.8125rem;
+}
+
+.tabs button.selected {
+  background: #fff;
+  border-color: #333;
+  font-weight: 600;
+}
+
+.tabs button:disabled {
+  color: #aaa;
+  border-style: dashed;
+}
+
+/* A note about the selected step, then the output editor. */
+.step {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.25rem;
+}
+
+.note {
+  margin: 0;
+  color: #555;
+  font-style: italic;
+}

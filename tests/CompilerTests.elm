@@ -1,6 +1,6 @@
 module CompilerTests exposing (suite)
 
-import Compiler exposing (CompileResult(..))
+import Compiler exposing (CompileResult, StepOutput(..))
 import Expect
 import Json.Decode as Decode
 import Json.Encode as Encode
@@ -58,53 +58,74 @@ decode =
     Decode.decodeValue Compiler.decoder
 
 
+step : Int -> Maybe StepOutput -> Compiler.Step
+step i output =
+    { label = "step " ++ String.fromInt i, output = output }
+
+
 suite : Test
 suite =
-    describe "Compiler.decoder"
-        [ test "ok: last step is shown" <|
+    describe "Compiler"
+        [ test "all steps are kept, in order" <|
             \_ ->
-                decode (payload Encode.null [ textResult "text" "earlier", stanResult sampleCode Encode.null ])
-                    |> Expect.equal (Ok (Compiled { code = sampleCode, warnings = [] }))
-        , test "ok: text and dot kinds show their text" <|
-            \_ ->
-                [ decode (payload Encode.null [ textResult "text" sampleCode ])
-                , decode (payload Encode.null [ textResult "dot" sampleCode ])
-                ]
-                    |> Expect.equal
-                        [ Ok (Compiled { code = sampleCode, warnings = [] })
-                        , Ok (Compiled { code = sampleCode, warnings = [] })
+                decode
+                    (payload Encode.null
+                        [ textResult "text" sampleCode
+                        , textResult "dot" sampleCode
+                        , stanResult sampleCode Encode.null
                         ]
-        , test "error: last step not reached" <|
+                    )
+                    |> Expect.equal
+                        (Ok
+                            { steps =
+                                [ step 0 (Just (Text sampleCode))
+                                , step 1 (Just (Dot sampleCode))
+                                , step 2 (Just (Stan { code = sampleCode, errors = Nothing }))
+                                ]
+                            , diagnostics = []
+                            }
+                        )
+        , test "steps not reached have no output; the error is a diagnostic" <|
             \_ ->
-                decode (payload (Encode.string sampleError) [ textResult "text" "earlier", Encode.null ])
-                    |> Expect.equal (Ok (Failed [ sampleError ]))
-        , test "error: no steps at all" <|
-            \_ ->
-                decode (payload (Encode.string sampleError) [])
-                    |> Expect.equal (Ok (Failed [ sampleError ]))
-        , test "warnings: errors attached to the last step keep the code" <|
-            \_ ->
-                decode (payload Encode.null [ stanResult sampleCode (Encode.string sampleStepError) ])
-                    |> Expect.equal (Ok (Compiled { code = sampleCode, warnings = [ sampleStepError ] }))
-        , test "warnings: top-level error comes before step errors" <|
-            \_ ->
-                decode (payload (Encode.string sampleError) [ stanResult sampleCode (Encode.string sampleStepError) ])
-                    |> Expect.equal (Ok (Compiled { code = sampleCode, warnings = [ sampleError, sampleStepError ] }))
-        , test "unknown kind is not a decode error" <|
+                decode (payload (Encode.string sampleError) [ textResult "text" sampleCode, Encode.null ])
+                    |> Expect.equal
+                        (Ok
+                            { steps = [ step 0 (Just (Text sampleCode)), step 1 Nothing ]
+                            , diagnostics = [ sampleError ]
+                            }
+                        )
+        , test "stan step errors follow the top-level error, labelled" <|
             \_ ->
                 decode
                     (payload (Encode.string sampleError)
-                        [ Encode.object [ ( "kind", Encode.string "future" ) ] ]
+                        [ stanResult sampleCode Encode.null
+                        , stanResult sampleCode (Encode.string sampleStepError)
+                        ]
                     )
-                    |> Expect.equal (Ok (Failed [ sampleError ]))
+                    |> Result.map .diagnostics
+                    |> Expect.equal (Ok [ sampleError, "step 1: " ++ sampleStepError ])
+        , test "no steps at all" <|
+            \_ ->
+                decode (payload (Encode.string sampleError) [])
+                    |> Expect.equal (Ok { steps = [], diagnostics = [ sampleError ] })
+        , test "unknown kind is not a decode error" <|
+            \_ ->
+                decode (payload Encode.null [ Encode.object [ ( "kind", Encode.string "future" ) ] ])
+                    |> Result.map .steps
+                    |> Expect.equal (Ok [ step 0 (Just (Unknown "future")) ])
+        , test "stepText" <|
+            \_ ->
+                [ Text "a", Dot "b", Stan { code = "c", errors = Just "e" }, Unknown "future" ]
+                    |> List.map Compiler.stepText
+                    |> Expect.equal [ Just "a", Just "b", Just "c", Nothing ]
         , describe "malformed payloads"
-            [ test "no error and no result in the last step" <|
-                \_ ->
-                    decode (payload Encode.null [ textResult "text" "earlier", Encode.null ])
-                        |> Expect.err
-            , test "missing field" <|
+            [ test "missing field" <|
                 \_ ->
                     decode (Encode.object [ ( "error", Encode.null ) ])
+                        |> Expect.err
+            , test "step without a label" <|
+                \_ ->
+                    decode (Encode.object [ ( "error", Encode.null ), ( "steps", Encode.list identity [ Encode.object [ ( "result", Encode.null ) ] ] ) ])
                         |> Expect.err
             , test "known kind with a missing field" <|
                 \_ ->
@@ -119,13 +140,15 @@ suite =
                     decode (Encode.string sampleCode)
                         |> Expect.err
             ]
-        , test "fromValue reports a malformed payload as a failure" <|
+        , test "fromValue reports a malformed payload as a diagnostic" <|
             \_ ->
-                case Compiler.fromValue (payload Encode.null []) of
-                    Failed [ message ] ->
-                        String.contains "Unexpected response" message
-                            |> Expect.equal True
+                case Compiler.fromValue (Encode.string sampleCode) of
+                    { steps, diagnostics } ->
+                        case ( steps, diagnostics ) of
+                            ( [], [ message ] ) ->
+                                String.contains "Unexpected response" message
+                                    |> Expect.equal True
 
-                    other ->
-                        Expect.fail ("Expected a single failure, got: " ++ Debug.toString other)
+                            other ->
+                                Expect.fail ("Expected one diagnostic and no steps, got: " ++ Debug.toString other)
         ]

@@ -1,8 +1,11 @@
 module Compiler exposing
-    ( CompileResult(..)
+    ( CompileResult
     , Diagnostic
+    , Step
+    , StepOutput(..)
     , decoder
     , fromValue
+    , stepText
     )
 
 import Json.Decode as Decode exposing (Decoder)
@@ -13,13 +16,24 @@ type alias Diagnostic =
     String
 
 
-type CompileResult
-    = Compiled { code : String, warnings : List Diagnostic }
-    | Failed (List Diagnostic)
+{-| All steps in pipeline order, and every error to show the user.
+-}
+type alias CompileResult =
+    { steps : List Step
+    , diagnostics : List Diagnostic
+    }
 
 
-{-| The output of one compilation step. `Unknown` keeps the decoder working
-when the compiler adds a kind this frontend does not know yet.
+{-| `output` is `Nothing` when compilation stopped before reaching the step.
+-}
+type alias Step =
+    { label : String
+    , output : Maybe StepOutput
+    }
+
+
+{-| `Unknown` keeps the decoder working when the compiler adds a kind this
+frontend does not know yet. It holds the kind's name.
 -}
 type StepOutput
     = Text String
@@ -34,18 +48,22 @@ type StepOutput
     , steps : [ { label : string, result : null | { kind : string, ... } } ]
     }
 
-For now only the last step is shown: its text becomes the code, and the
-top-level `error` plus any errors attached to that step become diagnostics.
-When there is both code and a diagnostic, the code is kept and the diagnostics
-are shown as warnings.
+Diagnostics are the top-level `error`, followed by the errors attached to any
+`stan` step, each prefixed with its step's label.
 
 -}
 decoder : Decoder CompileResult
 decoder =
     Decode.map2 fromFields
         (Decode.field "error" (Decode.nullable Decode.string))
-        (Decode.field "steps" (Decode.list (Decode.field "result" (Decode.nullable stepOutputDecoder))))
-        |> Decode.andThen identity
+        (Decode.field "steps" (Decode.list stepDecoder))
+
+
+stepDecoder : Decoder Step
+stepDecoder =
+    Decode.map2 Step
+        (Decode.field "label" Decode.string)
+        (Decode.field "result" (Decode.nullable stepOutputDecoder))
 
 
 stepOutputDecoder : Decoder StepOutput
@@ -70,45 +88,44 @@ stepOutputDecoder =
             )
 
 
-fromFields : Maybe String -> List (Maybe StepOutput) -> Decoder CompileResult
+fromFields : Maybe String -> List Step -> CompileResult
 fromFields error steps =
-    let
-        lastOutput =
-            List.reverse steps |> List.head |> Maybe.andThen identity
+    { steps = steps
+    , diagnostics = List.filterMap identity [ error ] ++ List.filterMap stepError steps
+    }
 
-        ( code, stepErrors ) =
-            case lastOutput of
-                Just (Text text) ->
-                    ( Just text, [] )
 
-                Just (Dot text) ->
-                    ( Just text, [] )
+stepError : Step -> Maybe Diagnostic
+stepError step =
+    case step.output of
+        Just (Stan { errors }) ->
+            Maybe.map (\message -> step.label ++ ": " ++ message) errors
 
-                Just (Stan stan) ->
-                    ( Just stan.code, List.filterMap identity [ stan.errors ] )
+        _ ->
+            Nothing
 
-                Just (Unknown _) ->
-                    ( Nothing, [] )
 
-                Nothing ->
-                    ( Nothing, [] )
+{-| The text to show for a step's output, or `Nothing` for a kind this frontend
+cannot display.
+-}
+stepText : StepOutput -> Maybe String
+stepText output =
+    case output of
+        Text text ->
+            Just text
 
-        diagnostics =
-            List.filterMap identity [ error ] ++ stepErrors
-    in
-    case ( code, diagnostics ) of
-        ( Just text, _ ) ->
-            Decode.succeed (Compiled { code = text, warnings = diagnostics })
+        Dot text ->
+            Just text
 
-        ( Nothing, [] ) ->
-            Decode.fail "Expected the last step to have a result, or an error"
+        Stan { code } ->
+            Just code
 
-        ( Nothing, _ ) ->
-            Decode.succeed (Failed diagnostics)
+        Unknown _ ->
+            Nothing
 
 
 {-| Turns whatever arrived through the port into a result. A payload that does
-not match the contract is reported to the user as a failure.
+not match the contract is reported to the user as a diagnostic with no steps.
 -}
 fromValue : Encode.Value -> CompileResult
 fromValue value =
@@ -117,4 +134,6 @@ fromValue value =
             result
 
         Err error ->
-            Failed [ "Unexpected response from the compiler:\n" ++ Decode.errorToString error ]
+            { steps = []
+            , diagnostics = [ "Unexpected response from the compiler:\n" ++ Decode.errorToString error ]
+            }

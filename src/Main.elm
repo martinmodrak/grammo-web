@@ -2,9 +2,9 @@ port module Main exposing (main)
 
 import Browser
 import Browser.Events
-import Compiler exposing (CompileResult(..))
-import Html exposing (Html, button, div, h2, option, pre, select, text)
-import Html.Attributes exposing (attribute, class, id, property, value)
+import Compiler exposing (CompileResult, Step)
+import Html exposing (Html, button, div, h2, option, p, pre, select, text)
+import Html.Attributes exposing (attribute, class, classList, disabled, hidden, id, property, type_, value)
 import Html.Events exposing (on, onClick, onInput)
 import Json.Decode as Decode
 import Json.Encode as Encode
@@ -36,12 +36,13 @@ type alias Model =
     { examples : List Example
     , source : String
     , result : Maybe CompileResult
+    , chosenStep : Maybe String
     }
 
 
 init : List Example -> ( Model, Cmd Msg )
 init examples =
-    ( { examples = examples, source = "", result = Nothing }, Cmd.none )
+    ( { examples = examples, source = "", result = Nothing, chosenStep = Nothing }, Cmd.none )
 
 
 type Msg
@@ -49,6 +50,7 @@ type Msg
     | CompileRequested
     | ExampleChosen String
     | GotResult Encode.Value
+    | StepChosen String
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -71,6 +73,9 @@ update msg model =
         GotResult payload ->
             ( { model | result = Just (Compiler.fromValue payload) }, Cmd.none )
 
+        StepChosen label ->
+            ( { model | chosenStep = Just label }, Cmd.none )
+
 
 subscriptions : Model -> Sub Msg
 subscriptions _ =
@@ -83,16 +88,16 @@ subscriptions _ =
 view : Model -> Html Msg
 view model =
     let
-        ( code, diagnostics ) =
+        ( steps, diagnostics ) =
             case model.result of
                 Nothing ->
-                    ( "", [] )
+                    ( [], [] )
 
-                Just (Compiled success) ->
-                    ( success.code, success.warnings )
+                Just result ->
+                    ( result.steps, result.diagnostics )
 
-                Just (Failed errors) ->
-                    ( "", errors )
+        selected =
+            selectedStep model.chosenStep steps
     in
     div [ class "layout" ]
         [ div [ class "pane" ]
@@ -104,11 +109,92 @@ view model =
                 ]
             ]
         , div [ class "pane" ]
-            [ h2 [] [ text "Stan code" ]
-            , outputEditor code
+            [ h2 [] [ text "Output" ]
+            , stepTabs (Maybe.map .label selected) steps
+            , stepView selected
             , h2 [] [ text "Errors" ]
             , pre [ id "errors" ] [ text (String.join "\n\n" diagnostics) ]
             ]
+        ]
+
+
+{-| The step the user chose, if this result has it. Otherwise the last step that
+produced output, so a failed compile shows how far it got.
+-}
+selectedStep : Maybe String -> List Step -> Maybe Step
+selectedStep chosen steps =
+    let
+        isChosen step =
+            Just step.label == chosen
+    in
+    case List.filter isChosen steps of
+        step :: _ ->
+            Just step
+
+        [] ->
+            List.filter (\step -> step.output /= Nothing) steps
+                |> List.reverse
+                |> List.head
+
+
+{-| Steps that were not reached are shown but disabled.
+-}
+stepTabs : Maybe String -> List Step -> Html Msg
+stepTabs selectedLabel steps =
+    div [ class "tabs", attribute "role" "tablist" ]
+        (List.map
+            (\step ->
+                let
+                    isSelected =
+                        Just step.label == selectedLabel
+                in
+                button
+                    [ type_ "button"
+                    , attribute "role" "tab"
+                    , attribute "aria-selected"
+                        (if isSelected then
+                            "true"
+
+                         else
+                            "false"
+                        )
+                    , classList [ ( "selected", isSelected ) ]
+                    , disabled (step.output == Nothing)
+                    , onClick (StepChosen step.label)
+                    ]
+                    [ text step.label ]
+            )
+            steps
+        )
+
+
+{-| Both children are always rendered, so Elm keeps the same output editor
+instead of tearing CodeMirror down and recreating it.
+-}
+stepView : Maybe Step -> Html Msg
+stepView selected =
+    let
+        ( shown, note ) =
+            case Maybe.andThen .output selected of
+                Nothing ->
+                    case selected of
+                        Just step ->
+                            ( "", Just (step.label ++ " was not reached: compilation stopped earlier.") )
+
+                        Nothing ->
+                            ( "", Nothing )
+
+                Just output ->
+                    case Compiler.stepText output of
+                        Just shownText ->
+                            ( shownText, Nothing )
+
+                        Nothing ->
+                            ( "", Just "This frontend cannot display this kind of output yet." )
+    in
+    div [ class "step" ]
+        [ p [ class "note", hidden (note == Nothing) ] [ text (Maybe.withDefault "" note) ]
+        , outputEditor shown
         ]
 
 
