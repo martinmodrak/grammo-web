@@ -1,10 +1,11 @@
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { EditorView, basicSetup } from "codemirror";
+import { grammo } from "./grammo-language.js";
 import { stan } from "./stan-language.js";
 
 // Values accepted by the `language` property. Anything else means plain text.
-const languages = { stan };
+const languages = { grammo, stan };
 const languageExtension = (name) => languages[name] ?? [];
 
 // Ctrl/Cmd+Enter is the compile shortcut, handled in Elm. CodeMirror would
@@ -22,7 +23,8 @@ const ignoreCompileShortcut = Prec.highest(
 // `editor-change` event, whose `detail` is the new text. Setting the `readonly`
 // property to true blocks editing but still allows selecting and copying. It is
 // read once, when the element is added to the page. The `language` property
-// ("stan", or "" for plain text) picks the syntax highlighting and can change.
+// ("grammo", "stan", or "" for plain text) picks the syntax highlighting and
+// can change.
 class CodeEditor extends HTMLElement {
   readonly = false;
   #view = null;

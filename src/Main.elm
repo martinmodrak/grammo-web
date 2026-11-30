@@ -236,7 +236,8 @@ examplePicker examples =
 codeEditor : String -> Html Msg
 codeEditor source =
     Html.node "code-editor"
-        [ property "value" (Encode.string source)
+        [ property "language" (Encode.string "grammo")
+        , property "value" (Encode.string source)
         , on "editor-change" (Decode.map SourceChanged (Decode.field "detail" Decode.string))
         ]
         []

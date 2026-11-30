@@ -271,3 +271,19 @@ operators. Function names are not highlighted.
 `<code-editor>` has a `language` property, `"stan"` or `""`, held in a
 CodeMirror `Compartment`, so the output editor switches highlighting when the
 tab changes without being recreated.
+
+## Grammo highlighting (step 19)
+
+`src/grammo-language.js` is a `StreamLanguage` mode following
+`grammo/lib/frontend/lexer.mll` and `parser.mly`; the input editor sets
+`language` to `"grammo"`.
+
+- `data` is the only keyword. `numeric`, `int` and `factor` are coloured as
+  types only after `:`, because they are not reserved words.
+- A name before `(` is a block; a name before `:`, or before `=` outside any
+  parentheses, is a definition. Open parentheses are counted across lines,
+  because a call may span several.
+- Identifiers ending in `_` and characters the lexer rejects are shown in red,
+  since the compiler would reject them too.
+
+Update this mode when the lexer or parser gains new syntax.

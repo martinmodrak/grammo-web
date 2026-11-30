@@ -80,7 +80,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
   for these is `src/examples.js`).
 - [ ] **18. Shareable URL.** Put the source, compressed with `lz-string`, in the
   URL hash and restore it on load.
-- [ ] **19. Grammo syntax highlighting.** Use a `StreamLanguage` mode based on
+- [x] **19. Grammo syntax highlighting.** Use a `StreamLanguage` mode based on
   the lexer in the OCaml sources.
 
 (step 20 skipped and removed)
