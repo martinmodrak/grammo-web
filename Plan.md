@@ -67,12 +67,12 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 - [x] **13. Keyboard shortcut.** Ctrl/Cmd+Enter compiles. Done when: it works
   in the editor and outside it.
 
-(step 14 intentionally skipped and remomved)
+- [ ] **14. Display the graph output visually** The graph IR step is represen
+  sent as a string in the .dot syntax. Render it using a suitable Elm or JS 
+  library.
 
 ## Phase D — nice to have (confirm with user before starting each)
 
-- [ ] **15. Grammo syntax highlighting.** Use a `StreamLanguage` mode based on
-  the lexer in the OCaml sources.
 - [ ] **16. Stan syntax highlighting.** Check whether a maintained CodeMirror 6
   Stan mode exists (and ask before adding it); otherwise write a small
   `StreamLanguage` mode.
@@ -80,6 +80,8 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
   for these is `src/examples.js`).
 - [ ] **18. Shareable URL.** Put the source, compressed with `lz-string`, in the
   URL hash and restore it on load.
+- [ ] **19. Grammo syntax highlighting.** Use a `StreamLanguage` mode based on
+  the lexer in the OCaml sources.
 
 (step 20 skipped and removed)
 
@@ -88,3 +90,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 - [ ] **20. Production build check.** Set the `base` path, run `npm run build`,
   and serve `dist/` with a static server under a sub-path. Done when:
   everything works from the sub-path.
+
+- [ ] **21. Deploy as GitHub pages.** Prepare everything needed to deploy the
+  production build in the `docs/` folder so that it can be hosted on GitHub
+  pages
