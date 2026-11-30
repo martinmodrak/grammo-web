@@ -87,7 +87,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 
 ## Phase E — deployment
 
-- [ ] **20. Production build check.** Set the `base` path, run `npm run build`,
+- [x] **20. Production build check.** Set the `base` path, run `npm run build`,
   and serve `dist/` with a static server under a sub-path. Done when:
   everything works from the sub-path.
 

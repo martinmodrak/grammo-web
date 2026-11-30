@@ -287,3 +287,17 @@ tab changes without being recreated.
   since the compiler would reject them too.
 
 Update this mode when the lexer or parser gains new syntax.
+
+## Sub-path build (step 20)
+
+`vite.config.js` sets `base: "./"`, so every URL in `dist/` is relative and the
+build works under any sub-path without naming the repository. The lazily loaded
+Graphviz chunk is found through `import.meta.url`, which is also relative.
+
+Checked by serving `dist/` only under `/grammo-web/`, as a GitHub Pages project
+site does. Before the change the JS and CSS were requested from `/assets/` and
+returned 404. After it, everything loads from `/grammo-web/`, and the bare
+`/grammo-web` works once redirected to `/grammo-web/`.
+
+A relative base relies on that trailing slash: from `/grammo-web` without one,
+`./assets/` would resolve to `/assets/`. GitHub Pages adds the slash itself.
