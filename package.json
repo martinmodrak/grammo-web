@@ -7,6 +7,7 @@
     "build:compiler": "mkdir -p public && cd ../grammo && opam exec -- dune build --profile release bin/grammo_js.bc.js && cp -f _build/default/bin/grammo_js.bc.js ../grammo-web/public/grammo.js",
     "dev": "vite",
     "build": "npm run build:compiler && vite build",
+    "build:pages": "npm run build && rm -rf docs && cp -r dist docs && touch docs/.nojekyll",
     "test": "elm-test",
     "format": "elm-format --yes src/ tests/"
   },

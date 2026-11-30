@@ -91,6 +91,6 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
   and serve `dist/` with a static server under a sub-path. Done when:
   everything works from the sub-path.
 
-- [ ] **21. Deploy as GitHub pages.** Prepare everything needed to deploy the
+- [x] **21. Deploy as GitHub pages.** Prepare everything needed to deploy the
   production build in the `docs/` folder so that it can be hosted on GitHub
   pages

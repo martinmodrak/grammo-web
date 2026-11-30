@@ -301,3 +301,27 @@ returned 404. After it, everything loads from `/grammo-web/`, and the bare
 
 A relative base relies on that trailing slash: from `/grammo-web` without one,
 `./assets/` would resolve to `/assets/`. GitHub Pages adds the slash itself.
+
+## GitHub Pages (step 21)
+
+The site is published from a committed `docs/` folder, because GitHub Pages
+can't build the OCaml compiler.
+
+To deploy:
+
+1. Commit any `grammo` changes first, so the deployed compiler matches a commit.
+2. Run `npm run build:pages`. This runs `npm run build`, replaces `docs/` with a
+   copy of `dist/`, and adds `docs/.nojekyll`.
+3. Commit `docs/` and push.
+
+One-time setup on GitHub: Settings → Pages → "Deploy from a branch", branch
+`main`, folder `/docs`. The site is then at
+`https://martinmodrak.github.io/grammo-web/`.
+
+- `.nojekyll` makes GitHub Pages serve the files as they are, without running
+  Jekyll over them.
+- `docs/` is about 3.7 MB, mostly `grammo.js` (1.9 MB) and the Graphviz chunk
+  (1.4 MB). Built file names change with their content, so each deploy that
+  changes the app or compiler adds roughly that much to the repository history.
+- `.gitignore` ignores `public/grammo.js` but not `docs/grammo.js`, which must
+  be committed.
