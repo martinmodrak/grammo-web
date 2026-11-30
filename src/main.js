@@ -3,6 +3,8 @@
 import "./style.css";
 // Registers <code-editor>. This has to happen before Elm first renders it.
 import "./editor.js";
+// Registers <dot-graph>, for the same reason.
+import "./graph.js";
 // vite-plugin-elm compiles Main.elm and turns it into an ES module exporting Elm.
 import { Elm } from "./Main.elm";
 import { examples } from "./examples.js";

@@ -243,3 +243,18 @@ The placeholder `<option>` uses `attribute "value" ""`, not `value ""`. Elm sets
 properties before adding children, so the property has no effect on an option
 that has no text yet. The option's value would then be its label, and the
 dropdown would go blank after each choice.
+
+## Graph rendering (step 14)
+
+`<dot-graph>` in `src/graph.js` draws `dot` steps with `@viz-js/viz` 3.31.0,
+which is Graphviz compiled to WebAssembly. Elm sets its `dot` property, and
+invalid DOT shows Graphviz's error message in place of the drawing.
+
+- The library is loaded with `import()` the first time a graph is shown. Vite
+  puts it in its own chunk, `assets/viz-*.js`, of about 1.4 MB (490 KB gzipped).
+  `vite build` warns that this chunk is over 500 kB, which is expected.
+- The drawing fits the pane by default. Clicking it toggles actual size with
+  scrolling, which large graphs need to be readable.
+- The output editor and the graph are both always rendered, and `hidden` picks
+  one. `style.css` restates `[hidden] { display: none !important; }` because
+  the `display: block` on custom elements would otherwise override it.

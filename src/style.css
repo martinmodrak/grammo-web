@@ -2,6 +2,12 @@
   box-sizing: border-box;
 }
 
+/* The browser's own rule for `hidden` loses to any `display` set below, such
+   as `code-editor { display: block }`, so restate it. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body,
 #app {
@@ -53,6 +59,39 @@ code-editor {
   min-height: 0;
   border: 1px solid #999;
   font-size: 0.875rem;
+}
+
+/* The drawing is scaled to fit. With `actual-size` it keeps Graphviz's size
+   and scrolls inside the element. */
+dot-graph {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid #999;
+  background: #fff;
+}
+
+/* Graphviz sets a viewBox, so the drawing scales and keeps its proportions. */
+dot-graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+dot-graph.actual-size svg {
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  cursor: zoom-out;
+}
+
+.graph-error {
+  border: none;
+  color: #b00020;
+  white-space: pre-wrap;
 }
 
 /* Makes the editor fill its element and scroll inside it. */

@@ -67,7 +67,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 - [x] **13. Keyboard shortcut.** Ctrl/Cmd+Enter compiles. Done when: it works
   in the editor and outside it.
 
-- [ ] **14. Display the graph output visually** The graph IR step is represen
+- [x] **14. Display the graph output visually** The graph IR step is represen
   sent as a string in the .dot syntax. Render it using a suitable Elm or JS 
   library.
 

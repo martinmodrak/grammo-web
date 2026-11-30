@@ -168,14 +168,29 @@ stepTabs selectedLabel steps =
         )
 
 
-{-| Both children are always rendered, so Elm keeps the same output editor
-instead of tearing CodeMirror down and recreating it.
+{-| All children are always rendered and only hidden, so Elm keeps the same
+output editor and graph instead of tearing them down and recreating them. DOT
+output is drawn as a graph; everything else goes in the output editor.
 -}
 stepView : Maybe Step -> Html Msg
 stepView selected =
     let
+        output =
+            Maybe.andThen .output selected
+
+        graph =
+            case output of
+                Just (Compiler.Dot dot) ->
+                    Just dot
+
+                _ ->
+                    Nothing
+
         ( shown, note ) =
-            case Maybe.andThen .output selected of
+            case output of
+                Just (Compiler.Dot _) ->
+                    ( "", Nothing )
+
                 Nothing ->
                     case selected of
                         Just step ->
@@ -184,8 +199,8 @@ stepView selected =
                         Nothing ->
                             ( "", Nothing )
 
-                Just output ->
-                    case Compiler.stepText output of
+                Just other ->
+                    case Compiler.stepText other of
                         Just shownText ->
                             ( shownText, Nothing )
 
@@ -194,7 +209,8 @@ stepView selected =
     in
     div [ class "step" ]
         [ p [ class "note", hidden (note == Nothing) ] [ text (Maybe.withDefault "" note) ]
-        , outputEditor shown
+        , outputEditor (graph /= Nothing) shown
+        , dotGraph graph
         ]
 
 
@@ -218,12 +234,22 @@ codeEditor source =
         []
 
 
-outputEditor : String -> Html Msg
-outputEditor code =
+outputEditor : Bool -> String -> Html Msg
+outputEditor isHidden code =
     Html.node "code-editor"
         [ id "code"
         , property "readonly" (Encode.bool True)
         , property "value" (Encode.string code)
+        , hidden isHidden
+        ]
+        []
+
+
+dotGraph : Maybe String -> Html Msg
+dotGraph graph =
+    Html.node "dot-graph"
+        [ property "dot" (Encode.string (Maybe.withDefault "" graph))
+        , hidden (graph == Nothing)
         ]
         []
 
