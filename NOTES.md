@@ -258,3 +258,16 @@ invalid DOT shows Graphviz's error message in place of the drawing.
 - The output editor and the graph are both always rendered, and `hidden` picks
   one. `style.css` restates `[hidden] { display: none !important; }` because
   the `display: block` on custom elements would otherwise override it.
+
+## Stan highlighting (step 16)
+
+No maintained CodeMirror 6 Stan mode exists. npm has none, and
+`@codemirror/legacy-modes` 6.5.5 has no Stan mode. `src/stan-language.js` is a
+`StreamLanguage` mode whose word lists and number rules come from stanc3's
+`src/frontend/lexer.mll`. It highlights block names, keywords, types, `target`
+and `jacobian`, constraint names inside `<…>`, numbers, strings, comments and
+operators. Function names are not highlighted.
+
+`<code-editor>` has a `language` property, `"stan"` or `""`, held in a
+CodeMirror `Compartment`, so the output editor switches highlighting when the
+tab changes without being recreated.

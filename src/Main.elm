@@ -186,6 +186,14 @@ stepView selected =
                 _ ->
                     Nothing
 
+        language =
+            case output of
+                Just (Compiler.Stan _) ->
+                    "stan"
+
+                _ ->
+                    ""
+
         ( shown, note ) =
             case output of
                 Just (Compiler.Dot _) ->
@@ -209,7 +217,7 @@ stepView selected =
     in
     div [ class "step" ]
         [ p [ class "note", hidden (note == Nothing) ] [ text (Maybe.withDefault "" note) ]
-        , outputEditor (graph /= Nothing) shown
+        , outputEditor (graph /= Nothing) language shown
         , dotGraph graph
         ]
 
@@ -234,11 +242,14 @@ codeEditor source =
         []
 
 
-outputEditor : Bool -> String -> Html Msg
-outputEditor isHidden code =
+{-| `language` picks the syntax highlighting: "stan", or "" for plain text.
+-}
+outputEditor : Bool -> String -> String -> Html Msg
+outputEditor isHidden language code =
     Html.node "code-editor"
         [ id "code"
         , property "readonly" (Encode.bool True)
+        , property "language" (Encode.string language)
         , property "value" (Encode.string code)
         , hidden isHidden
         ]

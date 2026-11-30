@@ -18,6 +18,7 @@
     "vite-plugin-elm": "3.0.1"
   },
   "dependencies": {
+    "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
     "@viz-js/viz": "3.31.0",

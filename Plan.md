@@ -73,7 +73,7 @@ The user may reorder, split, or drop steps. Follow this file as it currently is.
 
 ## Phase D — nice to have (confirm with user before starting each)
 
-- [ ] **16. Stan syntax highlighting.** Check whether a maintained CodeMirror 6
+- [x] **16. Stan syntax highlighting.** Check whether a maintained CodeMirror 6
   Stan mode exists (and ask before adding it); otherwise write a small
   `StreamLanguage` mode.
 - [x] **17. Example picker.** Use a dropdown of example programs (the source
