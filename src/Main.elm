@@ -40,9 +40,21 @@ type alias Model =
     }
 
 
+{-| Starts with the first example loaded and compiling.
+-}
 init : List Example -> ( Model, Cmd Msg )
 init examples =
-    ( { examples = examples, source = "", result = Nothing, chosenStep = Nothing }, Cmd.none )
+    let
+        source =
+            List.head examples |> Maybe.map .source |> Maybe.withDefault ""
+    in
+    ( { examples = examples, source = source, result = Nothing, chosenStep = Nothing }
+    , if String.isEmpty source then
+        Cmd.none
+
+      else
+        compile source
+    )
 
 
 type Msg
